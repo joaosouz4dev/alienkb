@@ -29,7 +29,7 @@ O executável fica em `target\release\alienkb.exe`.
 
 ```powershell
 alienkb apagar                 # apaga teclado + logo, traseira, ventoinhas e botão
-alienkb acender [RRGGBB]       # acende tudo no brilho máximo, pinta todas as teclas (inclusive F1 e F12) e deixa a luz de trás fixa na cor (padrão FF00FF)
+alienkb acender [RRGGBB]       # acende tudo no brilho máximo, pinta todas as teclas (inclusive F1, F12, microfone e mudo), deixa a luz de trás fixa e grava a cor do botão de ligar (padrão FF00FF)
 alienkb status                 # estado do teclado (respostas CC 93 e CC 94)
 alienkb brilho <0-100>         # brilho global do teclado
 alienkb brilhoteclas <0-100>   # brilho de todas as teclas
@@ -83,7 +83,9 @@ Relatórios de 34 bytes: envia com `HidD_SetOutputReport` e lê a resposta com `
 | `00 03 23 ...` | série de LEDs da animação |
 | `00 03 24 ...` | ação de cor da animação |
 
-O **LED 0 é o botão de ligar**. A cor dele é controlada pelas animações de estado de energia (91 AC dormindo, 92 AC carregada, 93 AC carregando, 94 bateria dormindo, 95 bateria em uso, 96 bateria fraca), que sobrescrevem qualquer cor direta. Gravar essas animações direto pelo `alienkb` ainda não funciona (a controladora responde `FF`).
+O **LED 0 é o botão de ligar**. A cor dele é controlada pelas animações de estado de energia (91 AC dormindo, 92 AC carregada, 93 AC carregando, 94 bateria dormindo, 95 bateria em uso, 96 bateria fraca), que sobrescrevem qualquer cor direta. Para gravar uma delas (`alienkb central energia <91-96> RRGGBB`), a sequência é: `22 00 04 00 <id>` remove, `22 00 01 00 <id>` inicia, `23` série, `24` cor, `22 00 02 00 <id>` salva e `21 00 05 FF FF` toca. Sem o "remove" e o "toca", a controladora responde `FF` e não grava.
+
+**Calibração de tom:** os LEDs da central puxam para o azul. Para igualar ao teclado, use metade do azul (teclado `FF00FF` = central `FF0080`). O `acender` já faz isso.
 
 ## Solução de problemas (o que aprendemos)
 

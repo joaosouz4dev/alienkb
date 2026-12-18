@@ -180,6 +180,8 @@ fn power_anim(d: &Dev, id: u8, r: u8, g: u8, b: u8, leds: &[u8]) -> Result<(), S
     let ctl = if (91..=96).contains(&id) { 0x22 } else { 0x21 };
     let anim = |action: u8| elc_pkt(&[0x00, 0x03, ctl, 0x00, action, 0x00, id, 0x00, 0x00]);
     let show = |nome: &str, x: [u8; ELC_LEN]| println!("{nome:<10} -> {}", hex(&x[..12]));
+    // alien-tools (SetPowerAction): remove a animacao antiga antes de criar a nova
+    show("remove", elc(d, anim(4))?);
     show("inicia", elc(d, anim(1))?);
     let mut s = elc_pkt(&[0x00, 0x03, 0x23, 0x01, 0x00, leds.len() as u8]);
     s[6..6 + leds.len()].copy_from_slice(leds);
@@ -187,6 +189,8 @@ fn power_anim(d: &Dev, id: u8, r: u8, g: u8, b: u8, leds: &[u8]) -> Result<(), S
     // efeito 0 = cor fixa, duracao 0x07D0, tempo 0x00FA, depois R G B
     show("cor", elc(d, elc_pkt(&[0x00, 0x03, 0x24, 0x00, 0x07, 0xD0, 0x00, 0xFA, r, g, b]))?);
     show("salva", elc(d, anim(2))?);
+    // e no fim manda tocar (21 00 05 FF FF)
+    show("toca", elc(d, elc_pkt(&[0x00, 0x03, 0x21, 0x00, 0x05, 0xFF, 0xFF]))?);
     Ok(())
 }
 
@@ -301,7 +305,11 @@ fn tudo(ligado: bool, (r, g, b): (u8, u8, u8)) -> Result<(), String> {
         key_colors(&k, &(0..=150).collect::<Vec<u8>>(), r, g, b)?;
         brightness(&k, 100)?;
         central_dim(&c, 0)?;
-        central_fixed(&c, r, g, b, &(1..20).collect::<Vec<u8>>())
+        // Os LEDs da central puxam para o azul: metade do azul iguala o tom do teclado (FF00FF -> FF0080).
+        let cb = b / 2;
+        central_fixed(&c, r, g, cb, &(1..20).collect::<Vec<u8>>())?;
+        // botao de ligar: animacao "na tomada, carregada" (92)
+        power_anim(&c, 92, r, g, cb, &[0])
     } else {
         brightness(&k, 0)?;
         pause(50)?;
