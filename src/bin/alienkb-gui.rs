@@ -496,7 +496,8 @@ fn main() -> eframe::Result {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([480.0, 790.0])
             .with_min_inner_size([420.0, 520.0])
-            .with_title("alienkb"),
+            .with_title("alienkb")
+            .with_icon(Arc::new(egui::IconData { rgba: alienkb::icone::rgba(64), width: 64, height: 64 })),
         ..Default::default()
     };
     eframe::run_native(

@@ -412,3 +412,6 @@ pub fn power_button_color(d: &Dev, (r, g, b): (u8, u8, u8)) -> Result<(), String
 
 /// A central puxa para o azul: metade do azul iguala o tom do teclado (FF00FF -> FF0080).
 pub fn calibrar_central((r, g, b): (u8, u8, u8)) -> (u8, u8, u8) { (r, g, b / 2) }
+
+/// Icone do programa (desenhado por codigo).
+pub mod icone;

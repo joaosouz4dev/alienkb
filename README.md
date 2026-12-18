@@ -1,12 +1,14 @@
 # alienkb
 
+<img src="assets/icone.png" width="96" alt="icone do alienkb">
+
 Ferramenta de linha de comando em Rust para controlar a iluminação do **Alienware x17 R1** direto pelo HID, sem depender do Alienware Command Center (AWCC).
 
 Projeto não oficial, sem nenhuma ligação com a Dell ou a Alienware. Use por sua conta e risco. Nenhum comando de firmware é enviado: só os mesmos relatórios HID de iluminação que o próprio AWCC usa.
 
 ## Instalar
 
-1. Baixe `alienkb-0.1.0-windows-x64.zip` na página de [Releases](https://github.com/joaosouz4dev/alienkb/releases/latest).
+1. Baixe `alienkb-0.2.0-windows-x64.zip` na página de [Releases](https://github.com/joaosouz4dev/alienkb/releases/latest).
 2. Extraia o zip e dê dois cliques em `instalar.cmd`. Não precisa de administrador.
 
 O instalador copia os programas para `%LOCALAPPDATA%\Programs\alienkb` e cria os atalhos **Iluminação Alienware**, **Acender luzes** e **Apagar luzes** na área de trabalho e no menu Iniciar (pasta alienkb). Para remover, use **Desinstalar alienkb** no menu Iniciar.

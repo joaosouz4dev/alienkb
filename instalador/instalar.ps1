@@ -28,14 +28,14 @@ function Novo-Atalho($arquivo, $alvo, $argumentos, $icone, $descricao, $janela) 
 $area = [Environment]::GetFolderPath('Desktop')
 $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'alienkb'
 New-Item -ItemType Directory -Force $menu | Out-Null
-$lampada = "$env:SystemRoot\System32\shell32.dll,43"
+$lampada = "$gui,0"
 
 Novo-Atalho (Join-Path $menu 'Iluminação Alienware.lnk') $gui '' $lampada 'Controle de iluminação (alienkb)' 1
-Novo-Atalho (Join-Path $menu 'Acender luzes.lnk') $cli 'acender' "$env:SystemRoot\System32\shell32.dll,43" 'Acende todas as luzes' 7
+Novo-Atalho (Join-Path $menu 'Acender luzes.lnk') $cli 'acender' "$cli,0" 'Acende todas as luzes' 7
 Novo-Atalho (Join-Path $menu 'Apagar luzes.lnk') $cli 'apagar' "$env:SystemRoot\System32\shell32.dll,27" 'Apaga todas as luzes' 7
 Novo-Atalho (Join-Path $menu 'Desinstalar alienkb.lnk') (Join-Path $destino 'desinstalar.cmd') '' "$env:SystemRoot\System32\shell32.dll,31" 'Remove o alienkb' 1
 Novo-Atalho (Join-Path $area 'Iluminação Alienware.lnk') $gui '' $lampada 'Controle de iluminação (alienkb)' 1
-Novo-Atalho (Join-Path $area 'Acender luzes.lnk') $cli 'acender' "$env:SystemRoot\System32\shell32.dll,43" 'Acende todas as luzes' 7
+Novo-Atalho (Join-Path $area 'Acender luzes.lnk') $cli 'acender' "$cli,0" 'Acende todas as luzes' 7
 Novo-Atalho (Join-Path $area 'Apagar luzes.lnk') $cli 'apagar' "$env:SystemRoot\System32\shell32.dll,27" 'Apaga todas as luzes' 7
 
 Write-Host ''
