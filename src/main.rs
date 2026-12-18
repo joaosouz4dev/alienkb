@@ -272,7 +272,7 @@ fn parse_hex(s: &str) -> Option<(u8, u8, u8)> {
 fn usage() -> ! {
     eprintln!("uso:
   alienkb apagar                 apaga teclado + logo, traseira, ventoinhas e botao
-  alienkb acender                acende tudo no brilho maximo
+  alienkb acender [RRGGBB]       acende tudo no brilho maximo, luz de tras fixa e F1/F12 (cor padrao FF00FF)
   alienkb status                 estado do teclado
   alienkb brilho <0-100>         brilho global do teclado
   alienkb brilhoteclas <0-100>   brilho de todas as teclas
@@ -285,14 +285,18 @@ fn usage() -> ! {
 }
 
 /// Liga ou apaga as duas controladoras de uma vez.
-fn tudo(ligado: bool) -> Result<(), String> {
+/// Ao acender, tambem fixa a cor da central (sem respiracao) e acende F1 e F12 na cor dada.
+fn tudo(ligado: bool, (r, g, b): (u8, u8, u8)) -> Result<(), String> {
     let k = open_keyboard()?;
     let c = open_central()?;
     if ligado {
         brightness(&k, 100)?;
         pause(50)?;
         key_brightness(&k, 100)?;
-        central_dim(&c, 0)
+        pause(50)?;
+        key_colors(&k, &[1, 12], r, g, b)?;
+        central_dim(&c, 0)?;
+        central_fixed(&c, r, g, b, &(1..20).collect::<Vec<u8>>())
     } else {
         brightness(&k, 0)?;
         pause(50)?;
@@ -305,7 +309,8 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() { usage(); }
     if args[0] == "apagar" || args[0] == "acender" {
-        match tudo(args[0] == "acender") { Ok(()) => println!("ok"), Err(e) => { eprintln!("erro: {e}"); std::process::exit(1) } }
+        let cor = args.get(1).and_then(|v| parse_hex(v)).unwrap_or((0xFF, 0x00, 0xFF));
+        match tudo(args[0] == "acender", cor) { Ok(()) => println!("ok"), Err(e) => { eprintln!("erro: {e}"); std::process::exit(1) } }
         return;
     }
     if args[0] == "central" {
