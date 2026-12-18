@@ -1,0 +1,90 @@
+# alienkb
+
+Ferramenta de linha de comando em Rust para controlar a iluminação do **Alienware x17 R1** direto pelo HID, sem depender do Alienware Command Center (AWCC).
+
+Projeto não oficial, sem nenhuma ligação com a Dell ou a Alienware. Use por sua conta e risco. Nenhum comando de firmware é enviado: só os mesmos relatórios HID de iluminação que o próprio AWCC usa.
+
+## O que controla
+
+O x17 R1 tem duas controladoras de luz:
+
+| Controladora | VID:PID | Coleção HID | O que acende |
+|---|---|---|---|
+| Teclado Cherry mecânico (ITE/Darfon) | `0D62:CABC` | página `FF89`, usage `CC` | teclado |
+| Controladora central AlienFX/ELC | `187C:0550` | página `FF00`, usage `01` | logo da tampa, traseira, ventoinhas, touchpad, botão de ligar (20 LEDs) |
+
+## Compilar
+
+Precisa do Rust com o toolchain MSVC. Não usa nenhuma crate externa (só FFI para `hid.dll`, `setupapi.dll` e `kernel32.dll`).
+
+```powershell
+cargo build --release
+```
+
+O executável fica em `target\release\alienkb.exe`.
+
+> Se compilar pelo Git Bash, o `link` do Git Bash pode ser usado no lugar do `link.exe` do MSVC e quebrar a compilação. Compile pelo PowerShell.
+
+## Uso
+
+```powershell
+alienkb apagar                 # apaga teclado + logo, traseira, ventoinhas e botão
+alienkb acender                # acende tudo no brilho máximo
+alienkb status                 # estado do teclado (respostas CC 93 e CC 94)
+alienkb brilho <0-100>         # brilho global do teclado
+alienkb brilhoteclas <0-100>   # brilho de todas as teclas
+alienkb cor <RRGGBB>           # cor do teclado, ex.: alienkb cor FF00FF
+alienkb ligar [RRGGBB]         # efeito de cor fixa + brilho 100 no teclado
+alienkb central status         # estado da controladora central
+alienkb central dim <0-100>    # escurecimento da central (0 = brilho total, 100 = apagado)
+alienkb central cor <RRGGBB> [ids]   # cor direta nos LEDs (padrão: LED 0 = botão de ligar)
+```
+
+Se o AWCC estiver aberto, ele pode reaplicar o perfil dele por cima do que o `alienkb` fez.
+
+## Protocolo do teclado (0D62:CABC)
+
+Feature reports de 64 bytes, sempre começando com `CC`. Extraído da `DARFON.Core.dll` do AWCC.
+
+| Comando | Significado |
+|---|---|
+| `CC 93` | pede o estado (ler com GetFeature) |
+| `CC 94` | último valor enviado de cada comando (ler com GetFeature) |
+| `CC 8B 01 <0..255>` | brilho global (`0xFE` vira `0xFF`) |
+| `CC 88`, `[10]=R [11]=G [12]=B` | cor de fundo |
+| `CC 80 ...` | efeito (ver abaixo) |
+| `CC 8C 10` | para a iluminação (modo "parado") |
+| `CC 83 38 9C <0..254>` | brilho de todas as teclas |
+| `CC 76 00` | init |
+| `CC 77 <modo>` | modo de macro |
+| `CC 79 7B/7C` | cores dos bancos de macro |
+
+Efeito `CC 80`: `[2]` = 0 para cor fixa (efeito 4 do AWCC) e 1 para os outros, `[3]` = velocidade + 1, `[6]` = 1, `[7]` = PlayOnEvent, `[8]` = loop, `[10..12]` cor 1, `[13..15]` cor 2, `[16]` = 1.
+
+No AWCC o brilho enviado é `brilho_do_perfil × 255/100 × brilho_global/100`. O brilho global é o nível da tecla **Fn + F7**.
+
+## Protocolo da controladora central (187C:0550)
+
+Relatórios de 34 bytes: envia com `HidD_SetOutputReport` e lê a resposta com `HidD_GetInputReport`. Extraído da classe `AFX_Comm20` do AWCC.
+
+| Pacote | Significado |
+|---|---|
+| `00 03 20 01` | status |
+| `00 03 20 02` | configuração; byte 6 da resposta = número de LEDs |
+| `00 03 26 <dim> 00 <n> <ids...>` | nível de escurecimento (0 = nenhum), até 28 LEDs por pacote |
+| `00 03 27 R G B 00 <n> <ids...>` | cor direta, até 26 LEDs |
+| `00 03 21/22 ...` | início/fim de animação (22 = animações de energia) |
+| `00 03 23 ...` | série de LEDs da animação |
+| `00 03 24 ...` | ação de cor da animação |
+
+O **LED 0 é o botão de ligar**. A cor dele é controlada pelas animações de estado de energia (91 AC dormindo, 92 AC carregada, 93 AC carregando, 94 bateria dormindo, 95 bateria em uso, 96 bateria fraca), que sobrescrevem qualquer cor direta. Gravar essas animações direto pelo `alienkb` ainda não funciona (a controladora responde `FF`).
+
+## Solução de problemas (o que aprendemos)
+
+**Teclado e luzes apagados, e o AWCC não muda nada.** Verifique o interruptor geral do AlienFX: tabela `Configurations`, linha `AFXHKeyStatus`, no arquivo `%LOCALAPPDATA%\Alienware\Alienware Command Center\FX\FXRepository.db` (SQLite). Se estiver `0`, o AWCC apaga tudo toda vez que inicia. Feche o AWCC, faça backup do arquivo e mude para `1`.
+
+**O brilho cai toda vez que o AWCC abre.** O brilho global (tecla **Fn + F7**) está no mínimo. Aperte Fn + F7 até o brilho máximo.
+
+**O botão de ligar tem uma cor diferente das outras luzes.** No AWCC, abra AlienFX, clique no botão de ligar no desenho do notebook. Abre a área "ENERGIA", com uma cor para cada estado (Totalmente carregado, Carregando, Suspender, na tomada e na bateria). Troque a cor e salve a predefinição.
+
+**Reinstalar o AWCC** não resolveu nenhum desses casos sozinho.
