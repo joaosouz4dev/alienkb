@@ -272,7 +272,7 @@ fn parse_hex(s: &str) -> Option<(u8, u8, u8)> {
 fn usage() -> ! {
     eprintln!("uso:
   alienkb apagar                 apaga teclado + logo, traseira, ventoinhas e botao
-  alienkb acender [RRGGBB]       acende tudo no brilho maximo, luz de tras fixa e F1/F12 (cor padrao FF00FF)
+  alienkb acender [RRGGBB]       acende tudo no brilho maximo, todas as teclas e luz de tras fixa na cor (padrao FF00FF)
   alienkb status                 estado do teclado
   alienkb brilho <0-100>         brilho global do teclado
   alienkb brilhoteclas <0-100>   brilho de todas as teclas
@@ -294,7 +294,12 @@ fn tudo(ligado: bool, (r, g, b): (u8, u8, u8)) -> Result<(), String> {
         pause(50)?;
         key_brightness(&k, 100)?;
         pause(50)?;
-        key_colors(&k, &[1, 12], r, g, b)?;
+        // cor geral (efeito fixo) e depois tecla por tecla, para F1/F12 e qualquer tecla pintada antes
+        static_effect(&k, r, g, b)?;
+        pause(100)?;
+        color(&k, r, g, b)?;
+        key_colors(&k, &(0..=150).collect::<Vec<u8>>(), r, g, b)?;
+        brightness(&k, 100)?;
         central_dim(&c, 0)?;
         central_fixed(&c, r, g, b, &(1..20).collect::<Vec<u8>>())
     } else {

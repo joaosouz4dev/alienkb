@@ -29,7 +29,7 @@ O executável fica em `target\release\alienkb.exe`.
 
 ```powershell
 alienkb apagar                 # apaga teclado + logo, traseira, ventoinhas e botão
-alienkb acender [RRGGBB]       # acende tudo no brilho máximo, deixa a luz de trás fixa e acende F1 e F12 (cor padrão FF00FF)
+alienkb acender [RRGGBB]       # acende tudo no brilho máximo, pinta todas as teclas (inclusive F1 e F12) e deixa a luz de trás fixa na cor (padrão FF00FF)
 alienkb status                 # estado do teclado (respostas CC 93 e CC 94)
 alienkb brilho <0-100>         # brilho global do teclado
 alienkb brilhoteclas <0-100>   # brilho de todas as teclas
