@@ -262,6 +262,8 @@ fn tudo(ligado: bool) -> Result<(), String> {
         central_dim(&c, 0)
     } else {
         brightness(&k, 0)?;
+        pause(50)?;
+        key_brightness(&k, 0)?;
         central_dim(&c, 100)
     }
 }
