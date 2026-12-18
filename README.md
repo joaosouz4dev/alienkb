@@ -38,7 +38,11 @@ alienkb ligar [RRGGBB]         # efeito de cor fixa + brilho 100 no teclado
 alienkb central status         # estado da controladora central
 alienkb central dim <0-100>    # escurecimento da central (0 = brilho total, 100 = apagado)
 alienkb central cor <RRGGBB> [ids]   # cor direta nos LEDs (padrão: LED 0 = botão de ligar)
+alienkb central fixo <RRGGBB> [ids]  # tira a animação (ex.: respiração) e deixa cor fixa (padrão: LEDs 1 a 19)
+alienkb tecla <RRGGBB> <índices...>  # cor tecla por tecla (0 = Esc, 1 a 12 = F1 a F12)
 ```
+
+Exemplo: `alienkb tecla FF00FF 1 12` acende F1 e F12, que o efeito global não alcança.
 
 Se o AWCC estiver aberto, ele pode reaplicar o perfil dele por cima do que o `alienkb` fez.
 
@@ -55,6 +59,7 @@ Feature reports de 64 bytes, sempre começando com `CC`. Extraído da `DARFON.Co
 | `CC 80 ...` | efeito (ver abaixo) |
 | `CC 8C 10` | para a iluminação (modo "parado") |
 | `CC 83 38 9C <0..254>` | brilho de todas as teclas |
+| `CC 8C 02` + blocos `[índice+1, R, G, B]` (até 15) | cor por tecla; confirmar com `CC 8C 13` |
 | `CC 76 00` | init |
 | `CC 77 <modo>` | modo de macro |
 | `CC 79 7B/7C` | cores dos bancos de macro |
@@ -73,7 +78,8 @@ Relatórios de 34 bytes: envia com `HidD_SetOutputReport` e lê a resposta com `
 | `00 03 20 02` | configuração; byte 6 da resposta = número de LEDs |
 | `00 03 26 <dim> 00 <n> <ids...>` | nível de escurecimento (0 = nenhum), até 28 LEDs por pacote |
 | `00 03 27 R G B 00 <n> <ids...>` | cor direta, até 26 LEDs |
-| `00 03 21/22 ...` | início/fim de animação (22 = animações de energia) |
+| `00 03 21 00 <tipo> FF FF` | controle de animação: 1 nova, 2 finaliza e salva, 3 finaliza e toca, 4 remove, 5 toca, 6 padrão, 7 inicialização |
+| `00 03 22 ...` | animações de energia (botão de ligar) |
 | `00 03 23 ...` | série de LEDs da animação |
 | `00 03 24 ...` | ação de cor da animação |
 
@@ -87,7 +93,15 @@ O **LED 0 é o botão de ligar**. A cor dele é controlada pelas animações de 
 
 **O botão de ligar tem uma cor diferente das outras luzes.** No AWCC, abra AlienFX, clique no botão de ligar no desenho do notebook. Abre a área "ENERGIA", com uma cor para cada estado (Totalmente carregado, Carregando, Suspender, na tomada e na bateria). Troque a cor e salve a predefinição.
 
+**As luzes de trás ficam "respirando".** É o efeito Morph do perfil do AWCC. Use `alienkb central fixo RRGGBB`, que remove a animação antes de aplicar a cor. Reabrir o AWCC pode trazer o Morph de volta; para fixar de vez, troque o efeito no AWCC.
+
+**F1 e F12 apagadas.** O efeito global não chega nelas. Use `alienkb tecla RRGGBB 1 12`.
+
 **Reinstalar o AWCC** não resolveu nenhum desses casos sozinho.
+
+## Créditos
+
+A sequência de cor fixa da controladora central e o comando de cor por tecla vieram do [alien-tools](https://github.com/T-Troll/alien-tools), de T-Troll.
 
 ## Licença
 

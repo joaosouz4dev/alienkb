@@ -190,6 +190,39 @@ fn power_anim(d: &Dev, id: u8, r: u8, g: u8, b: u8, leds: &[u8]) -> Result<(), S
     Ok(())
 }
 
+/// Cor fixa na central, como o SetMultiColor do alien-tools (T-Troll), API v4:
+/// 21 04 FFFF remove animacoes, 21 01 FFFF nova, 27 cor (ate 26 LEDs), 21 03 FFFF finaliza e toca.
+fn central_fixed(d: &Dev, r: u8, g: u8, b: u8, leds: &[u8]) -> Result<(), String> {
+    let ctl = |t: u8| elc_pkt(&[0x00, 0x03, 0x21, 0x00, t, 0xFF, 0xFF]);
+    elc(d, ctl(4))?;
+    elc(d, ctl(1))?;
+    for chunk in leds.chunks(26) {
+        let mut p = elc_pkt(&[0x00, 0x03, 0x27, r, g, b, 0x00, chunk.len() as u8]);
+        p[8..8 + chunk.len()].copy_from_slice(chunk);
+        elc(d, p)?;
+    }
+    let x = elc(d, ctl(3))?;
+    println!("ELC 21 03 -> {}", hex(&x[..12]));
+    Ok(())
+}
+
+/// Cor por tecla (alien-tools, API v5): CC 8C 02 + blocos [indice+1, R, G, B] (ate 15), depois CC 8C 13.
+fn key_colors(d: &Dev, keys: &[u8], r: u8, g: u8, b: u8) -> Result<(), String> {
+    for chunk in keys.chunks(15) {
+        let mut p = cmd(0x8C);
+        p[2] = 0x02;
+        for (i, k) in chunk.iter().enumerate() {
+            let o = 4 + i * 4;
+            p[o] = k + 1; p[o + 1] = r; p[o + 2] = g; p[o + 3] = b;
+        }
+        set_feature(d, p)?;
+        pause(20)?;
+    }
+    let mut c = cmd(0x8C);
+    c[2] = 0x13;
+    set_feature(d, c)
+}
+
 /// SetDimLevel: 00 03 26 <nivel> 00 <n> <ids...>, ate 28 LEDs por pacote.
 fn central_dim(d: &Dev, level: u8) -> Result<(), String> {
     let total = elc_led_count(d)?;
@@ -298,6 +331,13 @@ fn main() {
                 let ids = if ids.is_empty() { vec![0u8] } else { ids };
                 power_anim(&c, id, r, g, b, &ids)
             }
+            // Cor fixa sem animacao; padrao LEDs 1..19 (tudo menos o botao de ligar).
+            Some("fixo") => {
+                let (r, g, b) = args.get(2).and_then(|v| parse_hex(v)).unwrap_or_else(|| usage());
+                let ids: Vec<u8> = args[3..].iter().filter_map(|v| v.parse().ok()).collect();
+                let ids = if ids.is_empty() { (1..20).collect() } else { ids };
+                central_fixed(&c, r, g, b, &ids)
+            }
             Some("dim") => central_dim(&c, args.get(2).and_then(|v| v.parse::<u8>().ok()).filter(|v| *v <= 100).unwrap_or_else(|| usage())),
             _ => usage(),
         };
@@ -324,6 +364,13 @@ fn main() {
         "ler9c" => {
             let mut r = cmd(0x9C); r[2] = 0x80;
             set_feature(&d, r).and_then(|_| pause(100)).and_then(|_| get_feature(&d)).map(|x| println!("CC 9C 80 -> {}", hex(&x)))
+        }
+        // Cor por tecla: alienkb tecla RRGGBB <indices...> (indice do AWCC: 0 = Esc, 1..12 = F1..F12)
+        "tecla" => {
+            let (r, g, b) = args.get(1).and_then(|v| parse_hex(v)).unwrap_or_else(|| usage());
+            let ids: Vec<u8> = args[2..].iter().filter_map(|v| v.parse().ok()).collect();
+            if ids.is_empty() { usage(); }
+            key_colors(&d, &ids, r, g, b)
         }
         "brilhoteclas" => key_brightness(&d, args.get(1).and_then(|v| v.parse().ok()).unwrap_or_else(|| usage())),
         _ => usage(),
