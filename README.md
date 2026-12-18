@@ -88,3 +88,7 @@ O **LED 0 é o botão de ligar**. A cor dele é controlada pelas animações de 
 **O botão de ligar tem uma cor diferente das outras luzes.** No AWCC, abra AlienFX, clique no botão de ligar no desenho do notebook. Abre a área "ENERGIA", com uma cor para cada estado (Totalmente carregado, Carregando, Suspender, na tomada e na bateria). Troque a cor e salve a predefinição.
 
 **Reinstalar o AWCC** não resolveu nenhum desses casos sozinho.
+
+## Licença
+
+MIT. Veja [LICENSE](LICENSE).
