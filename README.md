@@ -15,7 +15,7 @@ O x17 R1 tem duas controladoras de luz:
 
 ## Compilar
 
-Precisa do Rust com o toolchain MSVC. Não usa nenhuma crate externa (só FFI para `hid.dll`, `setupapi.dll` e `kernel32.dll`).
+Precisa do Rust com o toolchain MSVC. O protocolo não usa crates externas (só FFI para `hid.dll`, `setupapi.dll` e `kernel32.dll`); a janela usa `eframe`/`egui`.
 
 ```powershell
 cargo build --release
@@ -25,7 +25,17 @@ O executável fica em `target\release\alienkb.exe`.
 
 > Se compilar pelo Git Bash, o `link` do Git Bash pode ser usado no lugar do `link.exe` do MSVC e quebrar a compilação. Compile pelo PowerShell.
 
-## Uso
+## Janela (alienkb-gui)
+
+`target\release\alienkb-gui.exe` abre uma janela com:
+
+- botões **Acender** e **Apagar** e brilho geral;
+- **teclado:** efeito (Fixo, Respiração, Onda, Onda de duas cores, Pulso, Pulso misto, Night rider, Laser), cores e velocidade;
+- **tampa, traseira e ventoinhas:** efeito (Fixo, Respiração, Morph, Pulso), mesma cor do teclado ou cor própria, calibração de tom e botão de ligar na mesma cor.
+
+As escolhas ficam salvas em `%LOCALAPPDATA%\alienkb\config.txt`. A janela e a linha de comando usam o mesmo protocolo (`src/lib.rs`).
+
+## Uso (linha de comando)
 
 ```powershell
 alienkb apagar                 # apaga teclado + logo, traseira, ventoinhas e botão
@@ -64,7 +74,7 @@ Feature reports de 64 bytes, sempre começando com `CC`. Extraído da `DARFON.Co
 | `CC 77 <modo>` | modo de macro |
 | `CC 79 7B/7C` | cores dos bancos de macro |
 
-Efeito `CC 80`: `[2]` = 0 para cor fixa (efeito 4 do AWCC) e 1 para os outros, `[3]` = velocidade + 1, `[6]` = 1, `[7]` = PlayOnEvent, `[8]` = loop, `[10..12]` cor 1, `[13..15]` cor 2, `[16]` = 1.
+Efeito `CC 80 <tipo> <ritmo> 00 00 01 01 01 <ncores-1> R1 G1 B1 R2 G2 B2`. Tipos: 0 fixo, 2 respiração, 3 onda, 4 onda de duas cores, 8 pulso, 9 pulso misto, `0A` night rider, `0B` laser. Ritmo menor = mais rápido.
 
 No AWCC o brilho enviado é `brilho_do_perfil × 255/100 × brilho_global/100`. O brilho global é o nível da tecla **Fn + F7**.
 
@@ -81,7 +91,7 @@ Relatórios de 34 bytes: envia com `HidD_SetOutputReport` e lê a resposta com `
 | `00 03 21 00 <tipo> FF FF` | controle de animação: 1 nova, 2 finaliza e salva, 3 finaliza e toca, 4 remove, 5 toca, 6 padrão, 7 inicialização |
 | `00 03 22 ...` | animações de energia (botão de ligar) |
 | `00 03 23 ...` | série de LEDs da animação |
-| `00 03 24 ...` | ação de cor da animação |
+| `00 03 24 ...` | ações da animação, blocos de 8 bytes: tipo (0 luz, 1 pulso, 2 morph), tempo, modo (`D0` cor, `DC` pulso, `CF` morph), 0, ritmo, R, G, B |
 
 O **LED 0 é o botão de ligar**. A cor dele é controlada pelas animações de estado de energia (91 AC dormindo, 92 AC carregada, 93 AC carregando, 94 bateria dormindo, 95 bateria em uso, 96 bateria fraca), que sobrescrevem qualquer cor direta. Para gravar uma delas (`alienkb central energia <91-96> RRGGBB`), a sequência é: `22 00 04 00 <id>` remove, `22 00 01 00 <id>` inicia, `23` série, `24` cor, `22 00 02 00 <id>` salva e `21 00 05 FF FF` toca. Sem o "remove" e o "toca", a controladora responde `FF` e não grava.
 
